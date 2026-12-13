@@ -1,0 +1,460 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Smart Orchestrator — Token &amp; /limit Dashboard</title>
+  <style>
+    :root {
+      --bg: var(--color-background-primary, #0f1117);
+      --bg2: var(--color-background-secondary, #171a23);
+      --bg3: var(--color-background-tertiary, #1f2430);
+      --fg: var(--color-text-primary, #e6edf3);
+      --fg2: var(--color-text-secondary, #9da7b3);
+      --border: var(--color-border-primary, #2b3140);
+      --accent: #3b82f6;
+      --green: #10b981;
+      --amber: #f59e0b;
+      --purple: #a855f7;
+      --red: #ef4444;
+      --font: var(--font-sans, system-ui, -apple-system, Segoe UI, Roboto, sans-serif);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 14px;
+      background: var(--bg);
+      color: var(--fg);
+      font-family: var(--font);
+      font-size: 13px;
+      line-height: 1.45;
+    }
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+    .title-wrap h1 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+    }
+    .subtitle {
+      font-size: 11px;
+      color: var(--fg2);
+    }
+    .actions {
+      display: flex;
+      gap: 8px;
+    }
+    button {
+      background: var(--bg3);
+      color: var(--fg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 5px 10px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    button:hover { border-color: var(--accent); }
+    button.danger:hover { border-color: var(--red); color: var(--red); }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .card {
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+    }
+    .card-label {
+      font-size: 11px;
+      color: var(--fg2);
+      margin-bottom: 4px;
+    }
+    .card-val {
+      font-size: 18px;
+      font-weight: 700;
+    }
+    .card-sub {
+      font-size: 11px;
+      color: var(--fg2);
+      margin-top: 3px;
+    }
+    .green { color: var(--green); }
+    .blue { color: var(--accent); }
+    .amber { color: var(--amber); }
+    .purple { color: var(--purple); }
+
+    .panel {
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+    .panel h2 {
+      margin: 0 0 10px 0;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+    th, td {
+      text-align: left;
+      padding: 6px 8px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+    }
+    th {
+      color: var(--fg2);
+      font-weight: 500;
+      font-size: 11px;
+    }
+    .num { text-align: right; font-variant-numeric: tabular-nums; }
+    .bar-bg {
+      width: 100%;
+      height: 6px;
+      background: var(--bg3);
+      border-radius: 99px;
+      overflow: hidden;
+      margin-top: 4px;
+    }
+    .bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--green), var(--accent));
+      border-radius: 99px;
+    }
+    .pill {
+      display: inline-block;
+      padding: 2px 6px;
+      border-radius: 99px;
+      font-size: 10px;
+      font-weight: 600;
+      background: var(--bg3);
+      border: 1px solid var(--border);
+    }
+    .pill.ok { color: var(--green); border-color: rgba(16,185,129,0.35); }
+    .pill.handoff { color: var(--amber); border-color: rgba(245,158,11,0.35); }
+    .pill.fallback, .pill.fallback_to_deepseek { color: var(--purple); border-color: rgba(168,85,247,0.35); }
+    .pill.rejected, .pill.fail { color: var(--red); border-color: rgba(239,68,68,0.35); }
+    .empty {
+      color: var(--fg2);
+      text-align: center;
+      padding: 16px;
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div class="title-wrap">
+      <h1>Smart Orchestrator — Token &amp; /limit Dashboard</h1>
+      <div class="subtitle" id="keyStatus">Yükleniyor...</div>
+    </div>
+    <div class="actions">
+      <button id="refreshBtn" type="button">Yenile</button>
+      <button id="resetBtn" type="button" class="danger">Sıfırla</button>
+    </div>
+  </div>
+
+  <div class="grid" id="kpiGrid"></div>
+
+  <div class="panel">
+    <h2>MCP Olmasaydı 5 Saatlik ve Haftalık /limit Etkisi (Ölçülen)</h2>
+    <div id="limitWindowsWrap"></div>
+  </div>
+
+  <div class="panel">
+    <h2>Aşama Bazlı Token ve /limit Tasarruf Dağılımı</h2>
+    <div id="stageTableWrap"></div>
+  </div>
+
+  <div class="panel">
+    <h2>Son Alt Ajan Devirleri (Handoff Nedenleri)</h2>
+    <div id="handoffsWrap"></div>
+  </div>
+
+  <div class="panel">
+    <h2>Son İşlemler</h2>
+    <div id="eventsTableWrap"></div>
+  </div>
+
+  <script>
+    (function () {
+      let rpcId = 1;
+      const pending = new Map();
+      let currentData = null;
+
+      function sendNotification(method, params) {
+        window.parent.postMessage({ jsonrpc: "2.0", method, params }, "*");
+      }
+
+      function sendRequest(method, params) {
+        const id = rpcId++;
+        return new Promise((resolve, reject) => {
+          pending.set(id, { resolve, reject });
+          window.parent.postMessage({ jsonrpc: "2.0", id, method, params }, "*");
+          setTimeout(() => {
+            if (pending.has(id)) {
+              pending.delete(id);
+              reject(new Error("MCP App RPC timeout: " + method));
+            }
+          }, 12000);
+        });
+      }
+
+      function applyHostTheme(ctx) {
+        if (!ctx) return;
+        if (ctx.theme === "light") {
+          document.documentElement.style.setProperty("--bg", "#ffffff");
+          document.documentElement.style.setProperty("--bg2", "#f6f8fa");
+          document.documentElement.style.setProperty("--bg3", "#eaeef2");
+          document.documentElement.style.setProperty("--fg", "#1f2328");
+          document.documentElement.style.setProperty("--fg2", "#59636e");
+          document.documentElement.style.setProperty("--border", "#d0d7de");
+        }
+        const vars = ctx.styles && ctx.styles.variables;
+        if (vars && typeof vars === "object") {
+          for (const [k, v] of Object.entries(vars)) {
+            if (typeof v === "string") {
+              document.documentElement.style.setProperty(k, v);
+            }
+          }
+        }
+      }
+
+      function fmt(n) {
+        return Number(n || 0).toLocaleString("tr-TR");
+      }
+
+      function render(data) {
+        if (!data) return;
+        currentData = data;
+        const t = data.totals || {};
+        const cfg = data.config || {};
+
+        const jevBadge = cfg.jev_configured ? "Jev: Aktif" : "Jev: Pasif";
+        const ernieBadge = cfg.ernie_enabled ? "ERNIE: Aktif (Free)" : "ERNIE: Pasif";
+        const dsBadge = cfg.evren_configured ? "DeepSeek: Aktif" : "DeepSeek: Pasif";
+        const nvBadge = cfg.nvidia_configured ? "NVIDIA NIM: Yedek Aktif" : "NVIDIA: Pasif";
+        const gmBadge = cfg.gemini_configured ? `Gemini (${cfg.gemini_model || "3.5-flash-lite"}): Yedek Aktif` : "Gemini: Pasif";
+        const fcBadge = cfg.firecrawl_configured ? "Firecrawl: Aktif" : "Firecrawl: Pasif";
+        document.getElementById("keyStatus").textContent =
+          `${jevBadge}  •  ${ernieBadge}  •  ${dsBadge}  •  ${nvBadge}  •  ${gmBadge}  •  ${fcBadge}  •  Kayıt: ${fmt(t.total_events)}`;
+
+        const lw = data.limit_windows || {};
+        const w5h = lw["5h"] || {};
+        const w7d = lw["7d"] || {};
+
+        document.getElementById("kpiGrid").innerHTML = `
+          <div class="card">
+            <div class="card-label">Antigravity /limit Koruması</div>
+            <div class="card-val green">${fmt(t.architect_tokens_saved)}</div>
+            <div class="card-sub">%${t.architect_savings_pct || 0} tasarruf (${fmt(t.architect_tokens_returned)} dönen)</div>
+            <div class="card-sub">5s: <strong>+${fmt(w5h.saved_tokens)}</strong> (${w5h.load_multiplier || 1}x) • 7g: <strong>+${fmt(w7d.saved_tokens)}</strong> (${w7d.load_multiplier || 1}x)</div>
+          </div>
+          <div class="card">
+            <div class="card-label">Jev Karar (OpenRouter)</div>
+            <div class="card-val blue">${fmt((t.jev_input_tokens || 0) + (t.jev_output_tokens || 0))}</div>
+            <div class="card-sub">${fmt(t.jev_calls)} çağrı • $${Number(t.jev_cost_usd || 0).toFixed(5)}</div>
+          </div>
+          <div class="card">
+            <div class="card-label">ERNIE-5.5-Flash (Öncü/Free)</div>
+            <div class="card-val green">${fmt((t.ernie_input_tokens || 0) + (t.ernie_output_tokens || 0))}</div>
+            <div class="card-sub">${fmt(t.ernie_calls)} çağrı • $0.00 (${fmt(t.ernie_fallbacks_to_deepseek)} yedekleme)</div>
+          </div>
+          <div class="card">
+            <div class="card-label">DeepSeek v4.1 Flash (Çekirdek)</div>
+            <div class="card-val amber">${fmt((t.deepseek_input_tokens || 0) + (t.deepseek_output_tokens || 0))}</div>
+            <div class="card-sub">${fmt(t.deepseek_calls)} çağrı (${fmt(t.deepseek_input_tokens)} in / ${fmt(t.deepseek_output_tokens)} out)</div>
+          </div>
+          <div class="card">
+            <div class="card-label">Alt Ajan Devri</div>
+            <div class="card-val purple">${fmt(t.subagent_handoffs)}</div>
+            <div class="card-sub">Karmaşık işler (pro/flash)</div>
+          </div>
+        `;
+
+        document.getElementById("limitWindowsWrap").innerHTML = `
+          <div class="grid" style="margin-bottom:6px">
+            <div class="card">
+              <div class="card-label">Son 5 Saat (MCP Olmasaydı)</div>
+              <div class="card-val green">+${fmt(w5h.saved_tokens)} token korundu</div>
+              <div class="card-sub">MCP ile dönen: ${fmt(w5h.returned_tokens)} • MCP'siz ham yük: <strong>${fmt(w5h.raw_tokens)}</strong> (~<strong>${w5h.load_multiplier || 1}x</strong> daha hızlı limit tüketimi)</div>
+              <div class="card-sub">Dış modele devredilen iş: <strong>${fmt(w5h.offloaded_tasks)}</strong> • Handoff: ${fmt(w5h.handoffs)}</div>
+            </div>
+            <div class="card">
+              <div class="card-label">Son 7 Gün / Haftalık (MCP Olmasaydı)</div>
+              <div class="card-val green">+${fmt(w7d.saved_tokens)} token korundu</div>
+              <div class="card-sub">MCP ile dönen: ${fmt(w7d.returned_tokens)} • MCP'siz ham yük: <strong>${fmt(w7d.raw_tokens)}</strong> (~<strong>${w7d.load_multiplier || 1}x</strong> daha hızlı limit tüketimi)</div>
+              <div class="card-sub">Dış modele devredilen iş: <strong>${fmt(w7d.offloaded_tasks)}</strong> • Handoff: ${fmt(w7d.handoffs)}</div>
+            </div>
+          </div>
+          <div class="subtitle">Not: Antigravity toplam /limit tavanı dışa açık olmadığı için net % kotası yerine ölçülen gerçek token tasarrufu ve bağlam yükü çarpanı gösterilir.</div>
+        `;
+
+        const stages = data.by_stage || [];
+        const maxSaved = Math.max(1, ...stages.map(s => s.saved_tokens || 0));
+        if (!stages.length) {
+          document.getElementById("stageTableWrap").innerHTML =
+            '<div class="empty">Henüz aşama verisi yok. Araçlar çalıştıkça burada görünecek.</div>';
+        } else {
+          document.getElementById("stageTableWrap").innerHTML = `
+            <table>
+              <thead>
+                <tr>
+                  <th>Aşama</th>
+                  <th>Model</th>
+                  <th class="num">Çağrı</th>
+                  <th class="num">API In/Out</th>
+                  <th class="num">Korunan /limit</th>
+                  <th class="num">Ort. Süre</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${stages.map(s => {
+                  const pct = Math.min(100, Math.round(((s.saved_tokens || 0) / maxSaved) * 100));
+                  return `
+                    <tr>
+                      <td>
+                        <div><strong>${s.label}</strong></div>
+                        <div class="bar-bg"><div class="bar-fill" style="width:${pct}%"></div></div>
+                      </td>
+                      <td>${s.models}</td>
+                      <td class="num">${fmt(s.calls)}</td>
+                      <td class="num">${fmt(s.input_tokens)} / ${fmt(s.output_tokens)}</td>
+                      <td class="num green"><strong>+${fmt(s.saved_tokens)}</strong></td>
+                      <td class="num">${fmt(s.avg_ms)} ms</td>
+                    </tr>
+                  `;
+                }).join("")}
+              </tbody>
+            </table>
+          `;
+        }
+
+        const handoffs = data.recent_handoffs || [];
+        if (!handoffs.length) {
+          document.getElementById("handoffsWrap").innerHTML =
+            '<div class="empty">Henüz alt ajan devri (handoff) kaydı yok.</div>';
+        } else {
+          document.getElementById("handoffsWrap").innerHTML = `
+            <table>
+              <thead>
+                <tr>
+                  <th>Zaman</th>
+                  <th>Tip</th>
+                  <th>Hedef</th>
+                  <th class="num">Korunan</th>
+                  <th>Neden</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${handoffs.map(h => `
+                  <tr>
+                    <td>${(h.ts || "").slice(5, 19)}</td>
+                    <td><span class="pill ${h.category === "API/Hata Devri" ? "rejected" : "handoff"}">${h.category}</span></td>
+                    <td>${h.model}</td>
+                    <td class="num green">${h.saved_tokens ? "+" + fmt(h.saved_tokens) : "-"}</td>
+                    <td>${(h.detail || "-").replace(/</g, "&lt;")}</td>
+                  </tr>
+                `).join("")}
+              </tbody>
+            </table>
+          `;
+        }
+
+        const evs = data.recent_events || [];
+        if (!evs.length) {
+          document.getElementById("eventsTableWrap").innerHTML =
+            '<div class="empty">Henüz kayıtlı işlem yok.</div>';
+        } else {
+          document.getElementById("eventsTableWrap").innerHTML = `
+            <table>
+              <thead>
+                <tr>
+                  <th>Zaman</th>
+                  <th>Aşama</th>
+                  <th>Model</th>
+                  <th class="num">In / Out</th>
+                  <th class="num">Korunan</th>
+                  <th>Durum</th>
+                  <th>Detay / Neden</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${evs.slice(0, 15).map(e => `
+                  <tr>
+                    <td>${(e.ts || "").slice(11)}</td>
+                    <td>${e.stage}</td>
+                    <td>${e.model}</td>
+                    <td class="num">${fmt(e.input_tokens)} / ${fmt(e.output_tokens)}</td>
+                    <td class="num green">${e.saved_tokens ? "+" + fmt(e.saved_tokens) : "-"}</td>
+                    <td><span class="pill ${e.status}">${e.status}</span></td>
+                    <td>${(e.detail || "-").replace(/</g, "&lt;")}</td>
+                  </tr>
+                `).join("")}
+              </tbody>
+            </table>
+          `;
+        }
+
+        sendNotification("ui/notifications/size-changed", {
+          width: document.documentElement.scrollWidth,
+          height: document.documentElement.scrollHeight,
+        });
+      }
+
+      window.addEventListener("message", (event) => {
+        const msg = event.data;
+        if (!msg || typeof msg !== "object") return;
+
+        if (msg.id !== undefined && pending.has(msg.id)) {
+          const { resolve, reject } = pending.get(msg.id);
+          pending.delete(msg.id);
+          if (msg.error) reject(msg.error);
+          else resolve(msg.result);
+          return;
+        }
+
+        if (msg.method === "ui/notifications/tool-result" && msg.params) {
+          const sc = msg.params.structuredContent || msg.params.structured_content;
+          if (sc) render(sc);
+        } else if (msg.method === "ui/notifications/host-context-changed" && msg.params) {
+          applyHostTheme(msg.params);
+        }
+      });
+
+      async function callServer(name, args) {
+        const res = await sendRequest("tools/call", { name, arguments: args || {} });
+        const sc = res && (res.structuredContent || res.structured_content);
+        if (sc) render(sc);
+      }
+
+      document.getElementById("refreshBtn").addEventListener("click", () => callServer("app_get_dashboard_data", {}));
+      document.getElementById("resetBtn").addEventListener("click", () => callServer("app_reset_telemetry", {}));
+
+      sendRequest("ui/initialize", {
+        appInfo: { name: "Smart Orchestrator Dashboard", version: "1.0.0" },
+        appCapabilities: {},
+        protocolVersion: "2026-01-26",
+      }).then((initRes) => {
+        sendNotification("ui/notifications/initialized", {});
+        if (initRes && initRes.hostContext) applyHostTheme(initRes.hostContext);
+        if (!currentData) callServer("app_get_dashboard_data", {}).catch(() => {});
+      }).catch(() => {});
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,38 @@
+# --- Secrets & local credentials ---
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+owner_code
+state.json
+
+# --- Local runtime data (telemetry, repo cache, logs) ---
+data/
+logs/
+*.db
+*.db-journal
+*.db-wal
+*.sqlite
+*.sqlite3
+.orchestrator_cache/
+
+# --- Python ---
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+build/
+dist/
+
+# --- OS / editor ---
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.swp
