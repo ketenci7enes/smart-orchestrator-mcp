@@ -1788,7 +1788,7 @@ def run_server(config: ProxyConfig | None = None) -> None:
         cfg.upstream_port,
     )
     logger.info("State directory: %s", cfg.state_dir)
-    logger.info("Owner code file: %s (code: %s)", cfg.state_dir / "owner_code", store.owner_code)
+    logger.info("Owner code file: %s", cfg.state_dir / "owner_code")
 
     try:
         server.serve_forever()

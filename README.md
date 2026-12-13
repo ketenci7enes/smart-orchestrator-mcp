@@ -16,7 +16,7 @@ Antigravity üst katman (Neon / Carbon) kotasını korumak için tasarlanmış, 
    - Harici API anahtarı gerektirmeden, 4+ dosyalı karmaşık işleri sıkıştırılmış AST paketiyle devralır.
 
 ## Kurulum (Tek Adım: API Anahtarlarını Girin)
-[`.env`](./.env) dosyasını açıp anahtarlarınızı yapıştırın (yeniden başlatma gerekmez, anında algılanır):
+[`.env.example`](./.env.example) dosyasını kopyalayıp `.env` olarak kaydedin ve anahtarlarınızı doldurun (yeniden başlatma gerekmez, anında algılanır):
 
 ```env
 OPENROUTER_API_KEY=sk-or-v1-...

@@ -34,6 +34,8 @@ SECRET_CONTENT_PATTERNS = [
     ("OpenRouter API Key", re.compile(r"sk-or-v1-[A-Za-z0-9]{20,}")),
     ("OpenAI/DeepSeek API Key", re.compile(r"\bsk-[A-Za-z0-9]{24,}")),
     ("Firecrawl API Key", re.compile(r"\bfc-[A-Za-z0-9]{20,}")),
+    ("NVIDIA API Key", re.compile(r"\bnvapi-[A-Za-z0-9_\-]{20,}")),
+    ("EVREN API Key", re.compile(r"\bevren_[A-Za-z0-9_\-]{20,}")),
     ("GitHub Token", re.compile(r"\b(ghp_|github_pat_|gho_|ghu_)[A-Za-z0-9_]{20,}")),
     ("Google API Key", re.compile(r"\bAIza[0-9A-Za-z\-_]{30,}")),
     ("AWS Access Key", re.compile(r"\bAKIA[0-9A-Z]{16}\b")),
